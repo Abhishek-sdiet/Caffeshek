@@ -1,0 +1,1436 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Stitch Restaurant Management API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: menu
+    description: Menu operations
+  - name: orders
+    description: Order operations
+  - name: seats
+    description: Seat management
+  - name: inventory
+    description: Inventory management
+  - name: staff
+    description: Staff and shift management
+  - name: analytics
+    description: Analytics and reporting
+  - name: rewards
+    description: Customer rewards
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /menu:
+    get:
+      operationId: getMenuItems
+      tags: [menu]
+      summary: Get all menu items
+      parameters:
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Menu items list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuItem"
+    post:
+      operationId: createMenuItem
+      tags: [menu]
+      summary: Create a menu item (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMenuItemBody"
+      responses:
+        "201":
+          description: Menu item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+
+  /menu/categories:
+    get:
+      operationId: getMenuCategories
+      tags: [menu]
+      summary: Get all menu categories
+      responses:
+        "200":
+          description: Category list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /menu/featured:
+    get:
+      operationId: getFeaturedItems
+      tags: [menu]
+      summary: Get featured / popular menu items
+      responses:
+        "200":
+          description: Featured items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuItem"
+
+  /menu/{id}:
+    get:
+      operationId: getMenuItem
+      tags: [menu]
+      summary: Get a single menu item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Menu item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateMenuItem
+      tags: [menu]
+      summary: Update a menu item (admin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMenuItemBody"
+      responses:
+        "200":
+          description: Menu item updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+    delete:
+      operationId: deleteMenuItem
+      tags: [menu]
+      summary: Delete a menu item (admin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /orders:
+    get:
+      operationId: getOrders
+      tags: [orders]
+      summary: Get orders (filtered by role)
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: customerId
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Place a new order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderBody"
+      responses:
+        "201":
+          description: Order placed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/summary:
+    get:
+      operationId: getOrdersSummary
+      tags: [orders]
+      summary: Get orders summary stats
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrdersSummary"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get a single order
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [orders]
+      summary: Update order status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderStatusBody"
+      responses:
+        "200":
+          description: Order updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /seats:
+    get:
+      operationId: getSeats
+      tags: [seats]
+      summary: Get all seats/tables
+      responses:
+        "200":
+          description: Seats list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Seat"
+    post:
+      operationId: createSeat
+      tags: [seats]
+      summary: Create a seat/table (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSeatBody"
+      responses:
+        "201":
+          description: Seat created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seat"
+
+  /seats/availability:
+    get:
+      operationId: getSeatAvailability
+      tags: [seats]
+      summary: Get seat availability summary
+      responses:
+        "200":
+          description: Availability summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeatAvailability"
+
+  /seats/{id}:
+    patch:
+      operationId: updateSeat
+      tags: [seats]
+      summary: Update a seat/table
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSeatBody"
+      responses:
+        "200":
+          description: Seat updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seat"
+    delete:
+      operationId: deleteSeat
+      tags: [seats]
+      summary: Delete a seat/table (admin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /inventory:
+    get:
+      operationId: getInventory
+      tags: [inventory]
+      summary: Get all inventory items
+      responses:
+        "200":
+          description: Inventory list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+    post:
+      operationId: createInventoryItem
+      tags: [inventory]
+      summary: Create an inventory item (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInventoryItemBody"
+      responses:
+        "201":
+          description: Inventory item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItem"
+
+  /inventory/low-stock:
+    get:
+      operationId: getLowStockItems
+      tags: [inventory]
+      summary: Get low stock items
+      responses:
+        "200":
+          description: Low stock items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+
+  /inventory/{id}:
+    patch:
+      operationId: updateInventoryItem
+      tags: [inventory]
+      summary: Update an inventory item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInventoryItemBody"
+      responses:
+        "200":
+          description: Inventory item updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItem"
+    delete:
+      operationId: deleteInventoryItem
+      tags: [inventory]
+      summary: Delete an inventory item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /staff:
+    get:
+      operationId: getStaff
+      tags: [staff]
+      summary: Get all staff members (admin only)
+      responses:
+        "200":
+          description: Staff list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /staff/shifts:
+    get:
+      operationId: getShifts
+      tags: [staff]
+      summary: Get staff shifts
+      parameters:
+        - in: query
+          name: staffId
+          schema:
+            type: string
+        - in: query
+          name: date
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Shifts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StaffShift"
+
+  /staff/shifts/active:
+    get:
+      operationId: getActiveShifts
+      tags: [staff]
+      summary: Get currently clocked-in staff
+      responses:
+        "200":
+          description: Active shifts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StaffShift"
+
+  /staff/clockin:
+    post:
+      operationId: clockIn
+      tags: [staff]
+      summary: Clock in for a shift
+      responses:
+        "201":
+          description: Clocked in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffShift"
+
+  /staff/clockout:
+    post:
+      operationId: clockOut
+      tags: [staff]
+      summary: Clock out from a shift
+      responses:
+        "200":
+          description: Clocked out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffShift"
+
+  /analytics/overview:
+    get:
+      operationId: getAnalyticsOverview
+      tags: [analytics]
+      summary: Get high-level analytics overview
+      responses:
+        "200":
+          description: Analytics overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsOverview"
+
+  /analytics/financial:
+    get:
+      operationId: getFinancialAnalytics
+      tags: [analytics]
+      summary: Get financial analytics data
+      parameters:
+        - in: query
+          name: period
+          schema:
+            type: string
+            enum: [daily, weekly, monthly]
+      responses:
+        "200":
+          description: Financial data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialAnalytics"
+
+  /analytics/peak-hours:
+    get:
+      operationId: getPeakHours
+      tags: [analytics]
+      summary: Get peak hours analytics
+      responses:
+        "200":
+          description: Peak hours data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PeakHour"
+
+  /analytics/top-items:
+    get:
+      operationId: getTopItems
+      tags: [analytics]
+      summary: Get top selling menu items
+      responses:
+        "200":
+          description: Top items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopItem"
+
+  /rewards:
+    get:
+      operationId: getRewards
+      tags: [rewards]
+      summary: Get available rewards
+      responses:
+        "200":
+          description: Rewards list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reward"
+
+  /rewards/my-points:
+    get:
+      operationId: getMyPoints
+      tags: [rewards]
+      summary: Get current user reward points and history
+      responses:
+        "200":
+          description: Reward points info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RewardPoints"
+
+  /rewards/redeem:
+    post:
+      operationId: redeemReward
+      tags: [rewards]
+      summary: Redeem a reward
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemRewardBody"
+      responses:
+        "200":
+          description: Reward redeemed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    SignupBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [customer, staff, admin]
+      required:
+        - name
+        - email
+        - password
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [customer, staff, admin]
+        rewardPoints:
+          type: integer
+        profileImage:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - role
+
+    MenuItemAddon:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+      required:
+        - name
+        - price
+
+    MenuItemVariant:
+      type: object
+      properties:
+        name:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+      required:
+        - name
+        - options
+
+    MenuItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        category:
+          type: string
+        isVeg:
+          type: boolean
+        image:
+          type: string
+        rating:
+          type: number
+        addons:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItemAddon"
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItemVariant"
+        isAvailable:
+          type: boolean
+        isFeatured:
+          type: boolean
+      required:
+        - id
+        - name
+        - price
+        - category
+        - isVeg
+        - isAvailable
+
+    CreateMenuItemBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        category:
+          type: string
+        isVeg:
+          type: boolean
+        image:
+          type: string
+        addons:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItemAddon"
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItemVariant"
+        isFeatured:
+          type: boolean
+      required:
+        - name
+        - price
+        - category
+        - isVeg
+
+    UpdateMenuItemBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        category:
+          type: string
+        isVeg:
+          type: boolean
+        image:
+          type: string
+        addons:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItemAddon"
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItemVariant"
+        isAvailable:
+          type: boolean
+        isFeatured:
+          type: boolean
+
+    OrderItem:
+      type: object
+      properties:
+        menuItemId:
+          type: string
+        menuItemName:
+          type: string
+        qty:
+          type: integer
+        price:
+          type: number
+        addons:
+          type: array
+          items:
+            type: string
+        notes:
+          type: string
+      required:
+        - menuItemId
+        - menuItemName
+        - qty
+        - price
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        customerId:
+          type: string
+        customerName:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        status:
+          type: string
+          enum: [placed, preparing, ready, served, cancelled]
+        tableNumber:
+          type: string
+        paymentMethod:
+          type: string
+          enum: [cash, card, upi]
+        paymentStatus:
+          type: string
+          enum: [pending, paid, failed]
+        subtotal:
+          type: number
+        tax:
+          type: number
+        serviceFee:
+          type: number
+        total:
+          type: number
+        promoCode:
+          type: string
+        discount:
+          type: number
+        specialInstructions:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - customerId
+        - items
+        - status
+        - paymentMethod
+        - total
+        - createdAt
+
+    CreateOrderBody:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              menuItemId:
+                type: string
+              qty:
+                type: integer
+              addons:
+                type: array
+                items:
+                  type: string
+              notes:
+                type: string
+            required:
+              - menuItemId
+              - qty
+        tableNumber:
+          type: string
+        paymentMethod:
+          type: string
+          enum: [cash, card, upi]
+        promoCode:
+          type: string
+        specialInstructions:
+          type: string
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+      required:
+        - items
+        - paymentMethod
+
+    UpdateOrderStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [placed, preparing, ready, served, cancelled]
+      required:
+        - status
+
+    OrdersSummary:
+      type: object
+      properties:
+        totalToday:
+          type: integer
+        pendingOrders:
+          type: integer
+        preparingOrders:
+          type: integer
+        readyOrders:
+          type: integer
+        servedToday:
+          type: integer
+        revenueToday:
+          type: number
+      required:
+        - totalToday
+        - pendingOrders
+        - preparingOrders
+        - readyOrders
+        - servedToday
+        - revenueToday
+
+    Seat:
+      type: object
+      properties:
+        id:
+          type: string
+        seatNumber:
+          type: string
+        status:
+          type: string
+          enum: [available, occupied, reserved]
+        capacity:
+          type: integer
+        assignedStaff:
+          type: string
+        zone:
+          type: string
+      required:
+        - id
+        - seatNumber
+        - status
+        - capacity
+
+    CreateSeatBody:
+      type: object
+      properties:
+        seatNumber:
+          type: string
+        capacity:
+          type: integer
+        zone:
+          type: string
+      required:
+        - seatNumber
+        - capacity
+
+    UpdateSeatBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [available, occupied, reserved]
+        assignedStaff:
+          type: string
+        capacity:
+          type: integer
+        zone:
+          type: string
+
+    SeatAvailability:
+      type: object
+      properties:
+        total:
+          type: integer
+        available:
+          type: integer
+        occupied:
+          type: integer
+        reserved:
+          type: integer
+      required:
+        - total
+        - available
+        - occupied
+        - reserved
+
+    InventoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+        ingredientName:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        lowStockThreshold:
+          type: number
+        isLowStock:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - ingredientName
+        - quantity
+        - unit
+        - lowStockThreshold
+
+    CreateInventoryItemBody:
+      type: object
+      properties:
+        ingredientName:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        lowStockThreshold:
+          type: number
+      required:
+        - ingredientName
+        - quantity
+        - unit
+        - lowStockThreshold
+
+    UpdateInventoryItemBody:
+      type: object
+      properties:
+        ingredientName:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        lowStockThreshold:
+          type: number
+
+    StaffShift:
+      type: object
+      properties:
+        id:
+          type: string
+        staffId:
+          type: string
+        staffName:
+          type: string
+        staffRole:
+          type: string
+        clockIn:
+          type: string
+          format: date-time
+        clockOut:
+          type: string
+          format: date-time
+        hoursWorked:
+          type: number
+        isActive:
+          type: boolean
+      required:
+        - id
+        - staffId
+        - staffName
+        - clockIn
+        - isActive
+
+    AnalyticsOverview:
+      type: object
+      properties:
+        totalSalesToday:
+          type: number
+        totalOrdersToday:
+          type: integer
+        avgOrderValue:
+          type: number
+        totalCustomers:
+          type: integer
+        activeStaff:
+          type: integer
+        lowStockCount:
+          type: integer
+        topSellingItem:
+          type: string
+        revenueGrowth:
+          type: number
+      required:
+        - totalSalesToday
+        - totalOrdersToday
+        - avgOrderValue
+        - totalCustomers
+
+    RevenueDataPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        revenue:
+          type: number
+        orders:
+          type: integer
+      required:
+        - label
+        - revenue
+        - orders
+
+    PaymentBreakdown:
+      type: object
+      properties:
+        method:
+          type: string
+        amount:
+          type: number
+        count:
+          type: integer
+      required:
+        - method
+        - amount
+        - count
+
+    FinancialAnalytics:
+      type: object
+      properties:
+        period:
+          type: string
+        totalRevenue:
+          type: number
+        totalOrders:
+          type: integer
+        avgOrderValue:
+          type: number
+        revenueData:
+          type: array
+          items:
+            $ref: "#/components/schemas/RevenueDataPoint"
+        paymentBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentBreakdown"
+      required:
+        - period
+        - totalRevenue
+        - totalOrders
+        - avgOrderValue
+        - revenueData
+        - paymentBreakdown
+
+    PeakHour:
+      type: object
+      properties:
+        hour:
+          type: integer
+        label:
+          type: string
+        orders:
+          type: integer
+        revenue:
+          type: number
+      required:
+        - hour
+        - label
+        - orders
+
+    TopItem:
+      type: object
+      properties:
+        menuItemId:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        totalOrders:
+          type: integer
+        revenue:
+          type: number
+        image:
+          type: string
+      required:
+        - menuItemId
+        - name
+        - totalOrders
+        - revenue
+
+    Reward:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        pointsRequired:
+          type: integer
+        type:
+          type: string
+          enum: [discount, freeItem, special]
+        value:
+          type: number
+        isActive:
+          type: boolean
+      required:
+        - id
+        - name
+        - pointsRequired
+        - type
+        - isActive
+
+    RewardTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [earned, redeemed]
+        points:
+          type: integer
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - points
+        - description
+        - createdAt
+
+    RewardPoints:
+      type: object
+      properties:
+        currentPoints:
+          type: integer
+        totalEarned:
+          type: integer
+        totalRedeemed:
+          type: integer
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/RewardTransaction"
+      required:
+        - currentPoints
+        - totalEarned
+        - totalRedeemed
+        - transactions
+
+    RedeemRewardBody:
+      type: object
+      properties:
+        rewardId:
+          type: string
+      required:
+        - rewardId
